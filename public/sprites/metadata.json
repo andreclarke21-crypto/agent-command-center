@@ -1,0 +1,119 @@
+{
+  "group_id": null,
+  "states": [
+    {
+      "character": {
+        "id": "c2b321ea-2b3d-4751-b4b5-8018067d1674",
+        "name": "anime girl, library guardian, long flowing white robes, long light blue hair, books floating around her, calm serene expression, barefoot, glowing white eyes, monk priestess energy, pixel art style, transparent background",
+        "prompt": "anime girl, library guardian, long flowing white robes, long light blue hair, books floating around her, calm serene expression, barefoot, glowing white eyes, monk priestess energy, pixel art style, transparent background",
+        "size": {
+          "width": 104,
+          "height": 104
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-05-13T09:18:02.8693+00:00"
+      },
+      "folder": "states/anime_girl_library_guardian_long_flowing_white_rob",
+      "frames": {
+        "rotations": {
+          "south": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/south.png",
+          "south-east": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/south-east.png",
+          "east": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/east.png",
+          "north-east": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/north-east.png",
+          "north": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/north.png",
+          "north-west": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/north-west.png",
+          "west": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/west.png",
+          "south-west": "states/anime_girl_library_guardian_long_flowing_white_rob/rotations/south-west.png"
+        },
+        "animations": {
+          "Walking-768dad39": {
+            "south": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south/frame_007.png"
+            ],
+            "north-east": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-east/frame_007.png"
+            ],
+            "south-west": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-west/frame_007.png"
+            ],
+            "east": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/east/frame_007.png"
+            ],
+            "north": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north/frame_007.png"
+            ],
+            "south-east": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/south-east/frame_007.png"
+            ],
+            "north-west": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/north-west/frame_007.png"
+            ],
+            "west": [
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_000.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_001.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_002.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_003.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_004.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_005.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_006.png",
+              "states/anime_girl_library_guardian_long_flowing_white_rob/animations/Walking-768dad39/west/frame_007.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.0",
+  "export_date": "2026-05-13T09:31:37.973555"
+}
