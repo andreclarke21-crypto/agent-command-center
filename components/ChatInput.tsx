@@ -43,118 +43,176 @@ export function ChatInput() {
     }
   }
 
-  const agentsToShow = pendingAgents.filter(a => a !== 'ciel') as AgentId[]
+  const harnessAgents = pendingAgents as AgentId[]
+  const harnessSummary =
+    harnessAgents.length > 0
+      ? harnessAgents.map(a => AGENTS[a].name.toUpperCase()).join(' + ')
+      : '---'
 
   return (
-    <div className="flex flex-col gap-2 px-4 pb-4 pt-2">
-      {/* Agent wake preview */}
-      <AnimatePresence>
-        {agentsToShow.length > 0 && (
-          <motion.div
-            className="flex items-center gap-2 px-3 py-1.5"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-          >
-            <span className="text-xs text-gray-500">Waking:</span>
-            {agentsToShow.map(id => (
-              <span
-                key={id}
-                className="text-xs font-medium px-2 py-0.5 rounded-full border"
+    <div
+      className="relative w-full nx-panel-strong"
+      style={{
+        borderTop: '1px solid var(--nx-border-strong)',
+        borderBottom: 'none',
+        borderLeft: 'none',
+        borderRight: 'none',
+        boxShadow: '0 -1px 0 rgba(0,212,255,0.15), 0 -8px 24px rgba(0,0,0,0.5)',
+      }}
+    >
+      {/* Top edge glow */}
+      <div
+        className="absolute top-0 left-0 right-0 h-px pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 0%, var(--nx-cyan) 50%, transparent 100%)',
+          boxShadow: '0 0 8px rgba(0,212,255,0.7)',
+        }}
+      />
+
+      <div className="px-6 py-3 flex flex-col gap-2">
+        {/* Harness preview row */}
+        <div className="flex items-center gap-3 nx-mono text-[10px]">
+          <span className="nx-header text-[10px]" style={{ color: 'var(--nx-text-dim)' }}>
+            HARNESS ACTIVE:
+          </span>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={harnessSummary}
+              initial={{ opacity: 0, y: 2 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -2 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-center gap-2"
+            >
+              {harnessAgents.length === 0 ? (
+                <span style={{ color: 'var(--nx-text-dim)' }}>---</span>
+              ) : (
+                harnessAgents.map((id, i) => (
+                  <span key={id} className="flex items-center gap-2">
+                    {i > 0 && <span style={{ color: 'var(--nx-text-dim)' }}>+</span>}
+                    <span
+                      className="nx-header text-[10px] px-2 py-0.5 border"
+                      style={{
+                        color: AGENTS[id].color,
+                        borderColor: `${AGENTS[id].color}80`,
+                        background: `${AGENTS[id].color}12`,
+                        boxShadow: `0 0 6px ${AGENTS[id].glowColor}`,
+                      }}
+                    >
+                      {AGENTS[id].name}
+                    </span>
+                  </span>
+                ))
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {file && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="ml-auto nx-header text-[10px] px-2 py-0.5 border flex items-center gap-2"
                 style={{
-                  color: AGENTS[id].color,
-                  borderColor: `${AGENTS[id].color}40`,
-                  background: `${AGENTS[id].color}10`,
+                  color: 'var(--nx-orange)',
+                  borderColor: 'rgba(255,149,0,0.5)',
+                  background: 'rgba(255,149,0,0.08)',
                 }}
               >
-                {AGENTS[id].name}
-              </span>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <span>PAYLOAD: {file.name}</span>
+                <button
+                  className="hover:text-red-400 transition-colors"
+                  onClick={() => {
+                    setFile(null)
+                    if (fileRef.current) fileRef.current.value = ''
+                    previewAgents(text, false)
+                  }}
+                >
+                  ✕
+                </button>
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
 
-      {/* File badge */}
-      <AnimatePresence>
-        {file && (
-          <motion.div
-            className="flex items-center gap-2 px-3 py-1.5"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
+        {/* Input row */}
+        <div className="flex items-stretch gap-3">
+          {/* OPERATOR label */}
+          <div
+            className="shrink-0 flex items-center px-3 nx-header text-[11px]"
+            style={{
+              color: 'var(--nx-cyan)',
+              background: 'rgba(0,212,255,0.06)',
+              border: '1px solid var(--nx-border-strong)',
+              letterSpacing: '0.2em',
+              textShadow: '0 0 6px rgba(0,212,255,0.6)',
+            }}
           >
-            <span className="text-xs text-amber-400 font-medium px-2 py-0.5 rounded-full border border-amber-400/30 bg-amber-400/10">
-              📄 {file.name}
-            </span>
-            <button
-              className="text-xs text-gray-500 hover:text-red-400 transition-colors"
-              onClick={() => {
-                setFile(null)
-                if (fileRef.current) fileRef.current.value = ''
-                previewAgents(text, false)
-              }}
+            OPERATOR //
+          </div>
+
+          {/* Terminal input */}
+          <div className="flex-1 nx-input flex items-center gap-2 px-3 py-2">
+            <span
+              className="nx-mono text-[13px] shrink-0"
+              style={{ color: 'var(--nx-cyan)', textShadow: '0 0 6px rgba(0,212,255,0.6)' }}
             >
-              ✕
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              ›
+            </span>
+            <textarea
+              className="flex-1 bg-transparent text-[13px] resize-none outline-none nx-mono leading-6"
+              style={{ color: '#e0f5ff', minHeight: 24, maxHeight: 96 }}
+              placeholder="Awaiting transmission. Address Ciel directly..."
+              value={text}
+              onChange={e => handleTextChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              rows={1}
+              disabled={isProcessing}
+              onInput={e => {
+                const t = e.target as HTMLTextAreaElement
+                t.style.height = 'auto'
+                t.style.height = `${Math.min(t.scrollHeight, 96)}px`
+              }}
+            />
+            {!text && !isProcessing && (
+              <span
+                className="nx-anim-caret inline-block w-1.5 h-3.5 shrink-0"
+                style={{ background: 'var(--nx-cyan)', boxShadow: '0 0 6px var(--nx-cyan)' }}
+              />
+            )}
+          </div>
 
-      {/* Input row */}
-      <div className="flex items-end gap-2 bg-gray-900 border border-gray-700/50 rounded-xl px-4 py-3 focus-within:border-sky-500/50 transition-colors">
-        {/* PDF upload button */}
-        <button
-          className="text-gray-500 hover:text-amber-400 transition-colors shrink-0 mb-0.5"
-          onClick={() => fileRef.current?.click()}
-          title="Upload PDF"
-          disabled={isProcessing}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <polyline points="14 2 14 8 20 8"/>
-          </svg>
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf"
-          className="hidden"
-          onChange={handleFileChange}
-        />
+          {/* ATTACH FILE */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".pdf"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+          <button
+            className="nx-btn shrink-0"
+            onClick={() => fileRef.current?.click()}
+            disabled={isProcessing}
+            title="Attach PDF"
+          >
+            ATTACH FILE
+          </button>
 
-        {/* Text area */}
-        <textarea
-          className="flex-1 bg-transparent text-gray-100 text-sm placeholder-gray-600 resize-none outline-none min-h-[24px] max-h-32 leading-6"
-          placeholder="Ask Ciel anything..."
-          value={text}
-          onChange={e => handleTextChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          rows={1}
-          disabled={isProcessing}
-          style={{ height: 'auto' }}
-          onInput={e => {
-            const t = e.target as HTMLTextAreaElement
-            t.style.height = 'auto'
-            t.style.height = `${t.scrollHeight}px`
-          }}
-        />
-
-        {/* Send button */}
-        <motion.button
-          className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-30"
-          style={{
-            background: isProcessing ? 'transparent' : 'rgba(135,206,235,0.15)',
-            color: '#87CEEB',
-            border: '1px solid rgba(135,206,235,0.3)',
-          }}
-          onClick={handleSubmit}
-          disabled={isProcessing || (!text.trim() && !file)}
-          whileTap={{ scale: 0.95 }}
-          animate={isProcessing ? { opacity: [0.4, 0.8, 0.4] } : { opacity: 1 }}
-          transition={isProcessing ? { duration: 1.2, repeat: Infinity } : {}}
-        >
-          {isProcessing ? '···' : '→'}
-        </motion.button>
+          {/* TRANSMIT */}
+          <motion.button
+            className="nx-btn nx-btn-primary shrink-0"
+            onClick={handleSubmit}
+            disabled={isProcessing || (!text.trim() && !file)}
+            whileTap={{ scale: 0.96 }}
+            animate={isProcessing ? { opacity: [0.5, 1, 0.5] } : { opacity: 1 }}
+            transition={isProcessing ? { duration: 1.2, repeat: Infinity } : { duration: 0.2 }}
+          >
+            {isProcessing ? 'TRANSMITTING ···' : 'TRANSMIT ›'}
+          </motion.button>
+        </div>
       </div>
     </div>
   )

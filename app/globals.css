@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050508;
+  --background: #020810;
   --foreground: #e5e7eb;
 
-  /* Agent colors */
+  /* Agent colors (legacy) */
   --ciel: #87CEEB;
   --navi: #A78BFA;
   --skye: #F59E0B;
   --tempest: #E5E7EB;
   --red: #EF4444;
+
+  /* NEXUS CORE palette */
+  --nx-bg: #020810;
+  --nx-panel: rgba(0, 20, 40, 0.85);
+  --nx-panel-solid: #001428;
+  --nx-cyan: #00d4ff;
+  --nx-cyan-dim: rgba(0, 212, 255, 0.55);
+  --nx-cyan-faint: rgba(0, 212, 255, 0.2);
+  --nx-green: #0aff9d;
+  --nx-orange: #ff9500;
+  --nx-red: #ff2d55;
+  --nx-border: rgba(0, 212, 255, 0.2);
+  --nx-border-strong: rgba(0, 212, 255, 0.45);
+  --nx-text: #cfeaf6;
+  --nx-text-dim: #6a8fa3;
 }
 
 @theme inline {
@@ -31,32 +46,243 @@ body {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans, Arial, sans-serif);
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: var(--font-geist-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Thin custom scrollbar */
+/* ──────────── Scrollbars ──────────── */
 .scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
 }
-
-.scrollbar-thin::-webkit-scrollbar {
-  width: 4px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+.scrollbar-thin::-webkit-scrollbar { width: 4px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.08);
   border-radius: 2px;
 }
 
+.scrollbar-nexus {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nx-cyan-faint) transparent;
+}
+.scrollbar-nexus::-webkit-scrollbar { width: 6px; }
+.scrollbar-nexus::-webkit-scrollbar-track {
+  background: rgba(0, 212, 255, 0.04);
+  border-left: 1px solid var(--nx-border);
+}
+.scrollbar-nexus::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--nx-cyan-dim), rgba(0, 212, 255, 0.25));
+  border-radius: 0;
+  box-shadow: 0 0 6px rgba(0, 212, 255, 0.4);
+}
+
+/* ──────────── Glass panel ──────────── */
+.nx-panel {
+  background: var(--nx-panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--nx-border);
+  box-shadow:
+    inset 0 0 24px rgba(0, 212, 255, 0.06),
+    0 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.nx-panel-strong {
+  background: rgba(0, 16, 32, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow:
+    inset 0 0 30px rgba(0, 212, 255, 0.08),
+    0 0 30px rgba(0, 212, 255, 0.08);
+}
+
 /* Prose defaults for markdown in messages */
 .prose-invert p {
   margin: 0;
+}
+
+/* ──────────── Typography helpers ──────────── */
+.nx-mono {
+  font-family: var(--font-geist-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  letter-spacing: 0.04em;
+}
+.nx-header {
+  font-family: var(--font-geist-mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 600;
+}
+
+/* ──────────── Keyframes ──────────── */
+@keyframes nx-scan {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes nx-scan-h {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes nx-blink {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+@keyframes nx-pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px currentColor, 0 0 14px currentColor; }
+  50%      { opacity: 0.35; box-shadow: 0 0 4px currentColor; }
+}
+
+@keyframes nx-glow-breathe {
+  0%, 100% { box-shadow: inset 0 0 18px rgba(0, 212, 255, 0.04), 0 0 18px rgba(0, 212, 255, 0.05); }
+  50%      { box-shadow: inset 0 0 28px rgba(0, 212, 255, 0.10), 0 0 30px rgba(0, 212, 255, 0.12); }
+}
+
+@keyframes nx-health-flux {
+  0%, 100% { transform: scaleX(var(--hp, 0.9)); }
+  50%      { transform: scaleX(calc(var(--hp, 0.9) - 0.04)); }
+}
+
+@keyframes nx-caret {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes nx-energy-dash {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -32; }
+}
+
+@keyframes nx-energy-dash-rev {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 32; }
+}
+
+@keyframes nx-spin-slow {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes nx-emergency-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 30px rgba(255, 45, 85, 0.20),
+      inset 0 0 4px rgba(255, 45, 85, 0.45);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 70px rgba(255, 45, 85, 0.45),
+      inset 0 0 6px rgba(255, 45, 85, 0.85);
+  }
+}
+
+@keyframes nx-canvas-sweep {
+  0%, 100% { transform: translateY(-110%); opacity: 0; }
+  5%       { opacity: 0.6; }
+  50%      { transform: translateY(110%); opacity: 0.6; }
+  55%      { opacity: 0; }
+}
+
+/* ──────────── Animation utilities ──────────── */
+.nx-anim-blink     { animation: nx-blink 1.5s ease-in-out infinite; }
+.nx-anim-pulse-dot { animation: nx-pulse-dot 1.5s ease-in-out infinite; }
+.nx-anim-breathe   { animation: nx-glow-breathe 4s ease-in-out infinite; }
+.nx-anim-caret     { animation: nx-caret 1s steps(2, start) infinite; }
+.nx-anim-spin-slow { animation: nx-spin-slow 30s linear infinite; }
+.nx-anim-health    { animation: nx-health-flux 3s ease-in-out infinite; transform-origin: left center; }
+.nx-anim-emergency { animation: nx-emergency-pulse 1.6s ease-in-out infinite; }
+
+/* ──────────── CRT scanlines overlay ──────────── */
+.nx-crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 212, 255, 0.025) 0px,
+    rgba(0, 212, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+  z-index: 5;
+}
+
+/* ──────────── Grid overlay on canvas ──────────── */
+.nx-grid {
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ──────────── Corner brackets (decorative) ──────────── */
+.nx-bracket {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--nx-cyan);
+  pointer-events: none;
+}
+.nx-bracket-tl { top: -1px; left: -1px; border-top: 1.5px solid; border-left: 1.5px solid; }
+.nx-bracket-tr { top: -1px; right: -1px; border-top: 1.5px solid; border-right: 1.5px solid; }
+.nx-bracket-bl { bottom: -1px; left: -1px; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+.nx-bracket-br { bottom: -1px; right: -1px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+/* ──────────── Buttons (military/tech) ──────────── */
+.nx-btn {
+  font-family: var(--font-geist-mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 16px;
+  background: rgba(0, 212, 255, 0.06);
+  border: 1px solid var(--nx-border-strong);
+  color: var(--nx-cyan);
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: inset 0 0 10px rgba(0, 212, 255, 0.05), 0 0 8px rgba(0, 212, 255, 0.1);
+}
+.nx-btn:hover:not(:disabled) {
+  background: rgba(0, 212, 255, 0.14);
+  box-shadow: inset 0 0 14px rgba(0, 212, 255, 0.15), 0 0 14px rgba(0, 212, 255, 0.4);
+}
+.nx-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.nx-btn-primary {
+  background: rgba(0, 212, 255, 0.18);
+  color: #d8f5ff;
+}
+.nx-btn-primary:hover:not(:disabled) {
+  background: rgba(0, 212, 255, 0.3);
+}
+
+/* ──────────── Terminal input ──────────── */
+.nx-input {
+  font-family: var(--font-geist-mono, monospace);
+  background: rgba(0, 12, 24, 0.7);
+  border: 1px solid var(--nx-border);
+  color: #d8f5ff;
+  letter-spacing: 0.04em;
+  caret-color: var(--nx-cyan);
+}
+.nx-input:focus {
+  outline: none;
+  border-color: var(--nx-cyan);
+  box-shadow: 0 0 0 1px var(--nx-cyan-faint), inset 0 0 12px rgba(0, 212, 255, 0.08);
+}
+.nx-input::placeholder {
+  color: rgba(0, 212, 255, 0.3);
 }

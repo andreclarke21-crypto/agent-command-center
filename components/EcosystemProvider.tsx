@@ -4,6 +4,15 @@ import { createContext, useContext, useState, useCallback, useRef } from 'react'
 import type { AgentId, AgentStatus, Message, Task, StreamEvent } from '@/lib/types'
 import { classifyInput, extractUrls } from '@/lib/harness'
 
+interface SessionTelemetry {
+  mountTime: number
+  apiCallsRemaining: number
+  apiCallsMade: number
+  lastResponseMs: number
+  avgResponseMs: number
+  tasksCompleted: number
+}
+
 interface EcosystemContextValue {
   activeAgents: AgentId[]
   agentStatus: Record<AgentId, AgentStatus>
@@ -13,7 +22,10 @@ interface EcosystemContextValue {
   sendMessage: (text: string, file?: File | null) => Promise<void>
   previewAgents: (text: string, hasPDF: boolean) => void
   pendingAgents: AgentId[]
+  telemetry: SessionTelemetry
 }
+
+const API_CALL_BUDGET = 1000
 
 const defaultStatus: Record<AgentId, AgentStatus> = {
   ciel: 'idle',
@@ -32,7 +44,16 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
   const [taskList, setTaskList] = useState<Task[]>([])
   const [isProcessing, setIsProcessing] = useState(false)
   const [pendingAgents, setPendingAgents] = useState<AgentId[]>([])
+  const [telemetry, setTelemetry] = useState<SessionTelemetry>(() => ({
+    mountTime: Date.now(),
+    apiCallsRemaining: API_CALL_BUDGET,
+    apiCallsMade: 0,
+    lastResponseMs: 0,
+    avgResponseMs: 0,
+    tasksCompleted: 0,
+  }))
   const abortRef = useRef<AbortController | null>(null)
+  const requestStartRef = useRef<number>(0)
 
   const setStatus = useCallback((agent: AgentId, status: AgentStatus) => {
     setAgentStatus(prev => ({ ...prev, [agent]: status }))
@@ -76,6 +97,12 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     addMessage('ciel', text, true)
     setPendingAgents([])
     setIsProcessing(true)
+    requestStartRef.current = Date.now()
+    setTelemetry(prev => ({
+      ...prev,
+      apiCallsMade: prev.apiCallsMade + 1,
+      apiCallsRemaining: Math.max(0, prev.apiCallsRemaining - 1),
+    }))
 
     // Wake up active agents
     setActiveAgents(agents)
@@ -142,6 +169,7 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
             case 'result':
               setStatus(event.agent, 'done')
               addMessage(event.agent, event.content)
+              setTelemetry(prev => ({ ...prev, tasksCompleted: prev.tasksCompleted + 1 }))
               setTimeout(() => setStatus(event.agent, 'idle'), 1500)
               break
 
@@ -156,6 +184,16 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
               break
 
             case 'done':
+              {
+                const elapsed = Date.now() - requestStartRef.current
+                setTelemetry(prev => {
+                  const calls = prev.apiCallsMade || 1
+                  const newAvg = Math.round(
+                    (prev.avgResponseMs * (calls - 1) + elapsed) / calls
+                  )
+                  return { ...prev, lastResponseMs: elapsed, avgResponseMs: newAvg }
+                })
+              }
               // Return non-ciel agents to sleep after a moment
               setTimeout(() => {
                 setActiveAgents(['ciel'])
@@ -189,6 +227,7 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
       sendMessage,
       previewAgents,
       pendingAgents,
+      telemetry,
     }}>
       {children}
     </EcosystemContext.Provider>

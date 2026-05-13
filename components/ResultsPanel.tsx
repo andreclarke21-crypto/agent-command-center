@@ -7,94 +7,125 @@ import { useEcosystem } from './EcosystemProvider'
 import { AGENTS } from '@/lib/agents'
 import type { Message } from '@/lib/types'
 
-function MessageBubble({ msg }: { msg: Message }) {
+function formatTs(ts: number): string {
+  const d = new Date(ts)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
+}
+
+function LogLine({ msg }: { msg: Message }) {
   const agent = AGENTS[msg.agent]
+  const ts = formatTs(msg.timestamp)
 
   if (msg.isUser) {
     return (
       <motion.div
-        className="flex justify-end"
-        initial={{ opacity: 0, x: 20 }}
+        initial={{ opacity: 0, x: -4 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: 0.25 }}
+        className="nx-mono text-[12px] leading-relaxed py-1"
       >
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-2.5 bg-gray-700/60 border border-gray-600/30">
-          <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-        </div>
+        <span style={{ color: 'var(--nx-text-dim)' }}>[{ts}]</span>{' '}
+        <span className="nx-header text-[11px]" style={{ color: 'var(--nx-cyan)' }}>
+          [OPERATOR]
+        </span>{' '}
+        <span style={{ color: '#e0f5ff' }}>{msg.content}</span>
       </motion.div>
     )
   }
 
   return (
     <motion.div
-      className="flex gap-2.5"
-      initial={{ opacity: 0, x: -20 }}
+      initial={{ opacity: 0, x: -4 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.35 }}
+      transition={{ duration: 0.3 }}
+      className="nx-mono text-[12px] leading-relaxed py-1 border-l"
+      style={{
+        borderColor: `${agent.color}50`,
+        paddingLeft: 10,
+        marginLeft: 2,
+        boxShadow: `inset 2px 0 6px -2px ${agent.glowColor}`,
+      }}
     >
-      {/* Agent indicator dot */}
-      <div className="shrink-0 mt-1">
-        <div
-          className="w-2 h-2 rounded-full"
-          style={{
-            background: agent.color,
-            boxShadow: `0 0 6px ${agent.glowColor}`,
-          }}
-        />
+      <div className="flex items-baseline gap-2 mb-1">
+        <span style={{ color: 'var(--nx-text-dim)' }}>[{ts}]</span>
+        <span
+          className="nx-header text-[11px]"
+          style={{ color: agent.color, textShadow: `0 0 6px ${agent.glowColor}` }}
+        >
+          [{agent.name.toUpperCase()}]
+        </span>
+        <span className="nx-header text-[9px]" style={{ color: 'var(--nx-text-dim)' }}>
+          {agent.role}
+        </span>
       </div>
-
-      <div className="flex-1 min-w-0">
-        {/* Agent label */}
-        <div className="flex items-center gap-1.5 mb-1">
-          <span
-            className="text-xs font-semibold tracking-wide"
-            style={{ color: agent.color }}
-          >
-            {agent.name}
-          </span>
-          <span className="text-[10px] text-gray-600 uppercase tracking-wider">
-            {agent.role}
-          </span>
-        </div>
-
-        {/* Message content */}
-        <div
-          className="rounded-2xl rounded-tl-sm px-4 py-2.5 border text-sm text-gray-200 leading-relaxed prose-invert"
-          style={{
-            background: `${agent.color}08`,
-            borderColor: `${agent.color}20`,
+      <div className="text-[12px] leading-relaxed" style={{ color: '#d8eaf2' }}>
+        <ReactMarkdown
+          components={{
+            p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+            h1: ({ children }) => (
+              <h1 className="text-sm font-bold mb-1" style={{ color: agent.color }}>
+                {children}
+              </h1>
+            ),
+            h2: ({ children }) => (
+              <h2 className="text-[13px] font-bold mb-1" style={{ color: agent.color }}>
+                {children}
+              </h2>
+            ),
+            h3: ({ children }) => (
+              <h3 className="text-[12px] font-semibold mb-1" style={{ color: '#fff' }}>
+                {children}
+              </h3>
+            ),
+            ul: ({ children }) => <ul className="list-none ml-0 mb-1 space-y-0.5">{children}</ul>,
+            ol: ({ children }) => <ol className="list-decimal list-inside mb-1 space-y-0.5">{children}</ol>,
+            li: ({ children }) => (
+              <li className="text-[12px]" style={{ color: '#d8eaf2' }}>
+                <span style={{ color: 'var(--nx-cyan)' }}>›</span> {children}
+              </li>
+            ),
+            code: ({ children, className }) => {
+              const isBlock = className?.startsWith('language-')
+              return isBlock ? (
+                <code
+                  className="block rounded p-2 text-[11px] font-mono overflow-x-auto"
+                  style={{
+                    background: 'rgba(0,8,16,0.85)',
+                    border: '1px solid var(--nx-border)',
+                    color: 'var(--nx-green)',
+                  }}
+                >
+                  {children}
+                </code>
+              ) : (
+                <code
+                  className="rounded px-1 text-[11px] font-mono"
+                  style={{ background: 'rgba(0,8,16,0.7)', color: 'var(--nx-green)' }}
+                >
+                  {children}
+                </code>
+              )
+            },
+            strong: ({ children }) => (
+              <strong className="font-semibold" style={{ color: '#fff' }}>
+                {children}
+              </strong>
+            ),
+            a: ({ href, children }) => (
+              <a
+                href={href}
+                style={{ color: 'var(--nx-cyan)' }}
+                className="hover:underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {children}
+              </a>
+            ),
           }}
         >
-          <ReactMarkdown
-            components={{
-              p: ({ children }) => <p className="mb-1.5 last:mb-0 text-sm text-gray-200">{children}</p>,
-              h1: ({ children }) => <h1 className="text-base font-bold text-white mb-1">{children}</h1>,
-              h2: ({ children }) => <h2 className="text-sm font-bold text-white mb-1">{children}</h2>,
-              h3: ({ children }) => <h3 className="text-sm font-semibold text-gray-100 mb-1">{children}</h3>,
-              ul: ({ children }) => <ul className="list-disc list-inside mb-1.5 space-y-0.5">{children}</ul>,
-              ol: ({ children }) => <ol className="list-decimal list-inside mb-1.5 space-y-0.5">{children}</ol>,
-              li: ({ children }) => <li className="text-sm text-gray-200">{children}</li>,
-              code: ({ children, className }) => {
-                const isBlock = className?.startsWith('language-')
-                return isBlock ? (
-                  <code className="block bg-black/30 rounded p-2 text-xs font-mono text-green-400 overflow-x-auto">
-                    {children}
-                  </code>
-                ) : (
-                  <code className="bg-black/30 rounded px-1 text-xs font-mono text-green-400">{children}</code>
-                )
-              },
-              strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-              a: ({ href, children }) => (
-                <a href={href} className="text-sky-400 hover:underline" target="_blank" rel="noopener noreferrer">
-                  {children}
-                </a>
-              ),
-            }}
-          >
-            {msg.content}
-          </ReactMarkdown>
-        </div>
+          {msg.content}
+        </ReactMarkdown>
       </div>
     </motion.div>
   )
@@ -105,26 +136,40 @@ function TaskPanel() {
   if (taskList.length === 0) return null
 
   return (
-    <motion.div
-      className="border border-white/5 rounded-xl p-3 bg-white/[0.02]"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <div
+      className="border p-3 nx-mono text-[11px]"
+      style={{
+        borderColor: 'var(--nx-border)',
+        background: 'rgba(0,12,24,0.6)',
+      }}
     >
       <div className="flex items-center gap-1.5 mb-2">
-        <div className="w-1.5 h-1.5 rounded-full bg-gray-300" style={{ boxShadow: '0 0 6px rgba(229,231,235,0.5)' }} />
-        <span className="text-xs font-semibold text-gray-300">Tempest · Tasks</span>
+        <div
+          className="w-1.5 h-1.5 rounded-full"
+          style={{ background: '#E5E7EB', boxShadow: '0 0 6px rgba(229,231,235,0.5)' }}
+        />
+        <span className="nx-header text-[10px]" style={{ color: '#E5E7EB' }}>
+          Tempest // Task Queue
+        </span>
       </div>
       <ul className="space-y-1">
         {taskList.map(task => (
-          <li key={task.id} className="flex items-start gap-2 text-xs text-gray-400">
-            <span className={task.done ? 'text-green-400' : 'text-gray-600'}>
-              {task.done ? '✓' : '○'}
+          <li key={task.id} className="flex items-start gap-2">
+            <span style={{ color: task.done ? 'var(--nx-green)' : 'var(--nx-cyan)' }}>
+              {task.done ? '[✓]' : '[ ]'}
             </span>
-            <span className={task.done ? 'line-through text-gray-600' : ''}>{task.text}</span>
+            <span
+              style={{
+                color: task.done ? 'var(--nx-text-dim)' : '#d8eaf2',
+                textDecoration: task.done ? 'line-through' : 'none',
+              }}
+            >
+              {task.text}
+            </span>
           </li>
         ))}
       </ul>
-    </motion.div>
+    </div>
   )
 }
 
@@ -141,69 +186,113 @@ export function ResultsPanel() {
     .map(([id]) => id)
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="relative flex flex-col h-full overflow-hidden nx-panel nx-crt">
+      <div className="nx-bracket nx-bracket-tl" />
+      <div className="nx-bracket nx-bracket-tr" />
+      <div className="nx-bracket nx-bracket-bl" />
+      <div className="nx-bracket nx-bracket-br" />
+
       {/* Header */}
-      <div className="shrink-0 px-5 py-4 border-b border-white/5">
+      <div
+        className="relative shrink-0 px-4 py-3 z-10"
+        style={{ borderBottom: '1px solid var(--nx-border)' }}
+      >
         <div className="flex items-center gap-2">
-          <div className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(135,206,235,0.8)]" />
-          <h2 className="text-sm font-semibold text-gray-200 tracking-wide">Command Feed</h2>
+          <div className="w-1 h-4" style={{ background: 'var(--nx-cyan)', boxShadow: '0 0 6px var(--nx-cyan)' }} />
+          <h2 className="nx-header text-[11px]" style={{ color: 'var(--nx-cyan)' }}>
+            Command Feed
+          </h2>
+          <span style={{ color: 'var(--nx-text-dim)' }}>//</span>
+          <div className="flex items-center gap-1.5">
+            <div
+              className="w-1.5 h-1.5 rounded-full nx-anim-pulse-dot"
+              style={{
+                background: isProcessing ? 'var(--nx-orange)' : 'var(--nx-green)',
+                color: isProcessing ? 'var(--nx-orange)' : 'var(--nx-green)',
+              }}
+            />
+            <span
+              className="nx-header text-[10px]"
+              style={{ color: isProcessing ? 'var(--nx-orange)' : 'var(--nx-green)' }}
+            >
+              {isProcessing ? 'STREAMING' : 'LIVE'}
+            </span>
+          </div>
+          <div
+            className="ml-auto nx-header text-[9px]"
+            style={{ color: 'var(--nx-text-dim)' }}
+          >
+            ENTRIES: {messages.length}
+          </div>
         </div>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 scrollbar-thin">
+      {/* Log feed */}
+      <div className="relative flex-1 overflow-y-auto scrollbar-nexus px-4 py-3 z-10">
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-center gap-3">
-            <div className="text-gray-700 text-sm">No transmissions yet.</div>
-            <div className="text-gray-800 text-xs">Type a message or upload a PDF to begin.</div>
+          <div className="flex flex-col gap-2 nx-mono text-[11px]">
+            <div style={{ color: 'var(--nx-text-dim)' }}>
+              [{formatTs(Date.now())}] [SYS] Awaiting operator input.
+            </div>
+            <div style={{ color: 'var(--nx-text-dim)' }}>
+              [{formatTs(Date.now())}] [SYS] Type a transmission or attach a PDF to begin.
+            </div>
           </div>
         )}
 
         <AnimatePresence initial={false}>
           {messages.map(msg => (
-            <MessageBubble key={msg.id} msg={msg} />
+            <LogLine key={msg.id} msg={msg} />
           ))}
         </AnimatePresence>
 
-        {/* Thinking indicators */}
         <AnimatePresence>
-          {thinkingAgents.map(id => (
-            <motion.div
-              key={`thinking-${id}`}
-              className="flex items-center gap-2"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <div
-                className="w-2 h-2 rounded-full"
-                style={{
-                  background: AGENTS[id as keyof typeof AGENTS]?.color,
-                }}
-              />
-              <span
-                className="text-xs"
-                style={{ color: AGENTS[id as keyof typeof AGENTS]?.color }}
-              >
-                {AGENTS[id as keyof typeof AGENTS]?.name}
-              </span>
+          {thinkingAgents.map(id => {
+            const agent = AGENTS[id as keyof typeof AGENTS]
+            return (
               <motion.div
-                className="flex gap-1"
-                animate={{ opacity: [0.4, 1, 0.4] }}
-                transition={{ duration: 1, repeat: Infinity }}
+                key={`thinking-${id}`}
+                className="nx-mono text-[11px] py-1 flex items-center gap-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
               >
-                <span className="text-gray-600 text-xs">thinking</span>
-                <span className="text-gray-600 text-xs">···</span>
+                <span style={{ color: 'var(--nx-text-dim)' }}>[{formatTs(Date.now())}]</span>
+                <span className="nx-header" style={{ color: agent.color }}>
+                  [{agent.name.toUpperCase()}]
+                </span>
+                <motion.span
+                  style={{ color: 'var(--nx-text-dim)' }}
+                  animate={{ opacity: [0.4, 1, 0.4] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                >
+                  processing ›››
+                </motion.span>
               </motion.div>
-            </motion.div>
-          ))}
+            )
+          })}
         </AnimatePresence>
+
+        {/* Blinking cursor (when idle) */}
+        {!isProcessing && (
+          <div className="nx-mono text-[12px] py-1 flex items-center gap-1">
+            <span style={{ color: 'var(--nx-text-dim)' }}>[{formatTs(Date.now())}]</span>
+            <span className="nx-header text-[10px]" style={{ color: 'var(--nx-cyan)' }}>
+              [SYS]
+            </span>
+            <span
+              className="nx-anim-caret inline-block w-2 h-3"
+              style={{ background: 'var(--nx-cyan)', boxShadow: '0 0 6px var(--nx-cyan)' }}
+            />
+          </div>
+        )}
 
         <div ref={bottomRef} />
       </div>
 
       {/* Task panel */}
-      <div className="shrink-0 px-5 pb-4">
+      {/* eslint-disable-next-line @next/next/no-css-tags */}
+      <div className="relative shrink-0 px-4 pb-3 z-10">
         <TaskPanel />
       </div>
     </div>
