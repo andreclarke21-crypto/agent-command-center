@@ -171,9 +171,9 @@ export const WANDER_BOUNDS: Record<AgentId, { minX: number; maxX: number; minY: 
 }
 
 export const LABEL_POS: Record<AgentId, { x: number; y: number; anchor: 'middle' | 'start' | 'end' }> = {
-  ciel:    { x: 380, y: 462, anchor: 'middle' },   // inside Ciel near bottom (spire dominates top)
-  navi:    { x: 380, y: 22,  anchor: 'middle' },
-  skye:    { x: 380, y: 624, anchor: 'middle' },
-  red:     { x: 110, y: 212, anchor: 'middle' },
-  tempest: { x: 650, y: 212, anchor: 'middle' },
+  ciel:    { x: 380, y: 430, anchor: 'middle' },  // inside circle, below orb center
+  navi:    { x: 380, y: 60,  anchor: 'middle' },  // inside floor area (wall is above)
+  skye:    { x: 380, y: 590, anchor: 'middle' },  // inside floor near bottom
+  red:     { x: 110, y: 255, anchor: 'middle' },  // inside floor (wall ends at ~y=250 screen)
+  tempest: { x: 650, y: 255, anchor: 'middle' },  // inside floor
 }

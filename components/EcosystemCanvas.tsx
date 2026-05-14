@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { AGENTS, AGENT_LIST } from '@/lib/agents'
 import { CANVAS_W, CANVAS_H, ROOMS, CORRIDORS } from '@/lib/rooms'
+import { toIso, FLOOR_Y_SCALE, ISO_ORIGIN_Y, WALL_H } from '@/lib/iso'
 import { SpriteCharacter } from './SpriteCharacter'
 import { BaseLayout } from './BaseLayout'
 import { useEcosystem } from './EcosystemProvider'
@@ -289,7 +290,7 @@ export function EcosystemCanvas() {
 
       {/* ──────────── FACILITY (SPACE STATION) ──────────── */}
 
-      <div className="relative shrink-0" style={{ width: CANVAS_W, height: CANVAS_H }}>
+      <div className="relative shrink-0 nx-station-stage" style={{ width: CANVAS_W, height: CANVAS_H }}>
         <BaseLayout agentStatus={agentStatus} />
 
         {/* HUD overlay layer (above base, below sprites) */}
@@ -439,11 +440,13 @@ function HUDOverlay({
         </filter>
       </defs>
 
-      {/* Rectangular room HUD: corner brackets + thin glow border */}
+      {/* Rectangular room HUD: corner brackets + thin glow border (projected floor coords) */}
       {(['navi', 'skye', 'red', 'tempest'] as AgentId[]).map(id => {
         const room = ROOMS[id]
         if (room.shape !== 'rect') return null
         const { x, y, w, h } = room
+        const py = y * FLOOR_Y_SCALE + ISO_ORIGIN_Y
+        const ph = h * FLOOR_Y_SCALE
         const color = AGENTS[id].color
         const status = agentStatus[id]
         const isActive = status !== 'sleeping'
@@ -452,12 +455,12 @@ function HUDOverlay({
 
         return (
           <g key={`hud-${id}`} opacity={opacity} style={{ transition: 'opacity 0.6s' }}>
-            {/* Thin glowing border (above base wall) */}
+            {/* Thin glowing border around projected floor outline */}
             <rect
               x={x + 0.5}
-              y={y + 0.5}
+              y={py + 0.5}
               width={w - 1}
-              height={h - 1}
+              height={ph - 1}
               fill="none"
               stroke={color}
               strokeOpacity={isActive ? 0.5 : 0.2}
@@ -465,16 +468,16 @@ function HUDOverlay({
               filter={isActive ? 'url(#hud-glow)' : undefined}
             />
 
-            {/* Corner brackets (L-shapes) */}
+            {/* Corner brackets (L-shapes) — projected Y */}
             {[
               // TL
-              { d: `M ${x - 4} ${y + bracketLen} L ${x - 4} ${y - 4} L ${x + bracketLen} ${y - 4}` },
+              { d: `M ${x - 4} ${py + bracketLen} L ${x - 4} ${py - 4} L ${x + bracketLen} ${py - 4}` },
               // TR
-              { d: `M ${x + w - bracketLen} ${y - 4} L ${x + w + 4} ${y - 4} L ${x + w + 4} ${y + bracketLen}` },
+              { d: `M ${x + w - bracketLen} ${py - 4} L ${x + w + 4} ${py - 4} L ${x + w + 4} ${py + bracketLen}` },
               // BL
-              { d: `M ${x - 4} ${y + h - bracketLen} L ${x - 4} ${y + h + 4} L ${x + bracketLen} ${y + h + 4}` },
+              { d: `M ${x - 4} ${py + ph - bracketLen} L ${x - 4} ${py + ph + 4} L ${x + bracketLen} ${py + ph + 4}` },
               // BR
-              { d: `M ${x + w - bracketLen} ${y + h + 4} L ${x + w + 4} ${y + h + 4} L ${x + w + 4} ${y + h - bracketLen}` },
+              { d: `M ${x + w - bracketLen} ${py + ph + 4} L ${x + w + 4} ${py + ph + 4} L ${x + w + 4} ${py + ph - bracketLen}` },
             ].map((b, i) => (
               <path
                 key={i}
@@ -563,23 +566,24 @@ function HUDOverlay({
         )
       })()}
 
-      {/* Corridor energy pulses */}
+      {/* Corridor energy pulses (projected to screen space) */}
       {CORRIDORS.map((c, i) => {
         const id = c.fromAgent
         const isFlowing = activeAgents.includes(id) && agentStatus[id] !== 'sleeping'
         if (!isFlowing) return null
-        // Flow from agent side → Ciel side
-        const { fromAgentSide: a, toCielSide: b } = c
+        const { fromAgentSide: aRaw, toCielSide: bRaw } = c
+        const a = toIso(aRaw.x, aRaw.y)
+        const b = toIso(bRaw.x, bRaw.y)
         const animClass = c.axis === 'v'
-          ? a.y < b.y ? 'nx-anim-dash-fwd' : 'nx-anim-dash-rev'
-          : a.x < b.x ? 'nx-anim-dash-fwd' : 'nx-anim-dash-rev'
+          ? aRaw.y < bRaw.y ? 'nx-anim-dash-fwd' : 'nx-anim-dash-rev'
+          : aRaw.x < bRaw.x ? 'nx-anim-dash-fwd' : 'nx-anim-dash-rev'
         return (
           <line
             key={`pulse-${i}`}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
+            x1={a.sx}
+            y1={a.sy}
+            x2={b.sx}
+            y2={b.sy}
             stroke={c.color}
             strokeWidth={2}
             strokeOpacity={0.85}
@@ -606,12 +610,19 @@ function RoomStatusBadges({
 }: {
   agentStatus: Record<AgentId, AgentStatus>
 }) {
+  // Badge positions above each room's back wall (projected screen coords)
+  const naviWallTop = toIso(380, (ROOMS.navi as { y: number }).y).sy - WALL_H
+  const skyeFloorBot = toIso(380, (ROOMS.skye as { y: number; h: number }).y + (ROOMS.skye as { h: number }).h).sy
+  const redWallTop = toIso(110, (ROOMS.red as { y: number }).y).sy - WALL_H
+  const tempestWallTop = toIso(650, (ROOMS.tempest as { y: number }).y).sy - WALL_H
+  const cielWallTop = toIso(380, (ROOMS.ciel as { cy: number; r: number }).cy - (ROOMS.ciel as { r: number }).r).sy - WALL_H
+
   const badges: Array<{ id: AgentId; x: number; y: number }> = [
-    { id: 'navi', x: 380, y: 8 },
-    { id: 'skye', x: 380, y: 618 },
-    { id: 'red', x: 110, y: 198 },
-    { id: 'tempest', x: 650, y: 198 },
-    { id: 'ciel', x: 380, y: 168 },
+    { id: 'navi',    x: 380, y: naviWallTop - 8 },
+    { id: 'skye',    x: 380, y: skyeFloorBot + 8 },
+    { id: 'red',     x: 110, y: redWallTop - 8 },
+    { id: 'tempest', x: 650, y: tempestWallTop - 8 },
+    { id: 'ciel',    x: 380, y: cielWallTop - 8 },
   ]
 
   return (
@@ -660,13 +671,14 @@ function NameTag({
   const isCiel = agent.id === 'ciel'
   const offsetY = isCiel ? 32 : -32
   const transform = isCiel ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'
+  const { sx, sy } = toIso(agent.x, agent.y)
 
   return (
     <motion.div
       className="absolute pointer-events-none select-none"
       style={{
-        left: agent.x,
-        top: agent.y + offsetY,
+        left: sx,
+        top: sy + offsetY,
         transform,
         zIndex: 11,
       }}

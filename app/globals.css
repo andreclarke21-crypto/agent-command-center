@@ -224,6 +224,44 @@ body {
   background-size: 40px 40px;
 }
 
+.nx-station-stage {
+  filter:
+    drop-shadow(0 26px 40px rgba(0, 0, 0, 0.62))
+    drop-shadow(0 0 34px rgba(0, 212, 255, 0.08));
+}
+
+.nx-station-stage::before,
+.nx-station-stage::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.nx-station-stage::before {
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 0%, transparent 54%, rgba(0, 0, 0, 0.18) 78%, rgba(0, 0, 0, 0.34) 100%),
+    linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.055) 44%, rgba(135, 206, 235, 0.10) 50%, transparent 58%);
+  mix-blend-mode: screen;
+  opacity: 0.65;
+}
+
+.nx-station-stage::after {
+  background-image:
+    radial-gradient(circle at 14px 19px, rgba(255, 255, 255, 0.06) 0 1px, transparent 1.2px),
+    radial-gradient(circle at 41px 31px, rgba(0, 212, 255, 0.045) 0 1px, transparent 1.2px);
+  background-size: 54px 54px, 68px 68px;
+  mix-blend-mode: screen;
+  opacity: 0.22;
+  animation: nx-stage-grain 18s linear infinite;
+}
+
+@keyframes nx-stage-grain {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(54px, 54px, 0); }
+}
+
 /* ──────────── Corner brackets (decorative) ──────────── */
 .nx-bracket {
   position: absolute;

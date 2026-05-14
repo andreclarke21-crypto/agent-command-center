@@ -9,6 +9,7 @@ import {
   LABEL_POS,
   type CorridorDef,
 } from '@/lib/rooms'
+import { FLOOR_TRANSFORM, FLOOR_Y_SCALE, ISO_ORIGIN_Y, WALL_H, toIso } from '@/lib/iso'
 import type { AgentId, AgentStatus } from '@/lib/types'
 
 interface BaseLayoutProps {
@@ -1493,8 +1494,13 @@ function RedFurniture() {
 // fading in along the path
 // ─────────────────────────────────────────────────────────────
 function OrganicCorridor({ c, idx }: { c: CorridorDef; idx: number }) {
-  const a = c.fromAgentSide
-  const b = c.toCielSide
+  // Project logical corridor endpoints to screen space
+  const aRaw = c.fromAgentSide
+  const bRaw = c.toCielSide
+  const aIso = toIso(aRaw.x, aRaw.y)
+  const bIso = toIso(bRaw.x, bRaw.y)
+  const a = { x: aIso.sx, y: aIso.sy }
+  const b = { x: bIso.sx, y: bIso.sy }
 
   // Control point for curved bezier — pushed perpendicular
   const mx = (a.x + b.x) / 2
@@ -1670,6 +1676,151 @@ function RoomEdgeGlow({ id, r, opacity }: { id: AgentId; r: RoomDef_Any; opacity
 // Main BaseLayout
 // ─────────────────────────────────────────────────────────────
 
+function RealismPass({ agentStatus }: BaseLayoutProps) {
+  const activeOpacity = (id: AgentId, sleeping = 0.35) => agentStatus[id] === 'sleeping' ? sleeping : 1
+
+  return (
+    <g>
+      <ellipse cx={380} cy={328} rx={170} ry={150} fill="rgba(0,0,0,0.12)" filter="url(#room-soft-shadow)" />
+      <rect x={238} y={12} width={284} height={184} rx={24} fill="rgba(0,0,0,0.10)" filter="url(#room-soft-shadow)" />
+      <rect x={238} y={444} width={284} height={184} rx={24} fill="rgba(0,0,0,0.11)" filter="url(#room-soft-shadow)" />
+      <rect x={0} y={194} width={220} height={252} rx={26} fill="rgba(0,0,0,0.12)" filter="url(#room-soft-shadow)" />
+      <rect x={540} y={194} width={220} height={252} rx={26} fill="rgba(0,0,0,0.10)" filter="url(#room-soft-shadow)" />
+
+      <g opacity={0.7}>
+        <path d="M 380 190 L 380 170 M 380 450 L 380 470 M 250 320 L 195 320 M 510 320 L 565 320"
+          stroke="rgba(210,240,255,0.22)" strokeWidth={2} strokeLinecap="round" />
+        {[
+          [292, 30], [332, 30], [372, 30], [412, 30], [452, 30],
+          [292, 610], [332, 610], [372, 610], [412, 610], [452, 610],
+          [25, 254], [25, 294], [25, 334], [25, 374],
+          [735, 254], [735, 294], [735, 334], [735, 374],
+        ].map(([x, y], i) => (
+          <motion.circle key={`rivet-${i}`} cx={x} cy={y} r={1.8}
+            fill="rgba(220,235,245,0.45)"
+            animate={{ opacity: [0.25, 0.7, 0.25] }}
+            transition={{ duration: 3.2 + (i % 5) * 0.35, repeat: Infinity, ease: 'easeInOut', delay: i * 0.08 }}
+          />
+        ))}
+      </g>
+
+      <motion.g opacity={activeOpacity('ciel')}>
+        <circle cx={380} cy={320} r={118} fill="url(#ciel-glass-sheen)" opacity={0.42} />
+        <circle cx={380} cy={320} r={112} fill="none" stroke="rgba(135,206,235,0.18)" strokeWidth={9} strokeDasharray="2 10" />
+        {[0, 1, 2, 3].map(i => {
+          const a = (Math.PI / 2) * i + Math.PI / 4
+          const x = 380 + Math.cos(a) * 94
+          const y = 320 + Math.sin(a) * 94
+          return (
+            <g key={`ciel-corner-${i}`}>
+              <rect x={x - 17} y={y - 9} width={34} height={18} rx={2}
+                fill="rgba(5,22,42,0.82)" stroke="rgba(135,206,235,0.75)" strokeWidth={0.7} />
+              <rect x={x - 14} y={y - 6} width={28} height={12} rx={1} fill="rgba(135,206,235,0.20)" />
+              <motion.line x1={x - 12} y1={y - 2} x2={x + 12} y2={y - 2}
+                stroke="#BFE5F5" strokeWidth={0.6}
+                animate={{ opacity: [0.25, 0.95, 0.25] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: i * 0.35 }}
+              />
+              <circle cx={x + 12} cy={y + 5} r={1.2} fill="#0aff9d" />
+            </g>
+          )
+        })}
+      </motion.g>
+
+      <motion.g opacity={activeOpacity('navi')}>
+        <g clipPath="url(#navi-floor-clip)">
+          {Array.from({ length: 8 }, (_, i) => (
+            <motion.path key={`navi-bus-${i}`}
+              d={`M ${282 + i * 24} 50 C ${300 + i * 18} ${80 + (i % 3) * 12}, ${330 + i * 10} ${100 + (i % 2) * 18}, ${476 - i * 12} 150`}
+              fill="none"
+              stroke={i % 2 === 0 ? 'rgba(167,139,250,0.34)' : 'rgba(10,255,157,0.24)'}
+              strokeWidth={0.9}
+              strokeDasharray="4 6"
+              animate={{ strokeDashoffset: [0, -28] }}
+              transition={{ duration: 2.8 + i * 0.2, repeat: Infinity, ease: 'linear' }}
+            />
+          ))}
+          {Array.from({ length: 18 }, (_, i) => (
+            <circle key={`navi-port-${i}`} cx={288 + (i % 9) * 23} cy={60 + Math.floor(i / 9) * 86}
+              r={1.2} fill={i % 3 === 0 ? '#0aff9d' : '#A78BFA'} opacity={0.75} />
+          ))}
+        </g>
+        {[272, 478].map((x, side) => (
+          <g key={`navi-rack-strip-${side}`}>
+            {Array.from({ length: 12 }, (_, i) => (
+              <motion.rect key={i} x={x} y={48 + i * 9} width={4} height={3} rx={0.5}
+                fill={i % 4 === 0 ? '#ff2d55' : i % 3 === 0 ? '#A78BFA' : '#0aff9d'}
+                animate={{ opacity: [0.25, 1, 0.25] }}
+                transition={{ duration: 1.2 + (i % 5) * 0.25, repeat: Infinity, ease: 'easeInOut', delay: i * 0.12 }}
+              />
+            ))}
+          </g>
+        ))}
+      </motion.g>
+
+      <motion.g opacity={activeOpacity('skye')}>
+        <rect x={272} y={486} width={216} height={110} rx={8} fill="url(#skye-warm-vignette)" opacity={0.45} />
+        <g clipPath="url(#skye-floor-clip)">
+          {Array.from({ length: 12 }, (_, i) => (
+            <path key={`wire-${i}`}
+              d={`M ${288 + i * 15} ${585 - (i % 4) * 6} q ${8 + (i % 5) * 3} ${-14 + (i % 3) * 8} ${28 + (i % 4) * 5} ${-3 - (i % 2) * 8}`}
+              fill="none"
+              stroke={i % 3 === 0 ? 'rgba(245,158,11,0.45)' : 'rgba(20,20,25,0.62)'}
+              strokeWidth={1.2}
+              strokeLinecap="round"
+            />
+          ))}
+          {Array.from({ length: 10 }, (_, i) => (
+            <g key={`parts-${i}`} transform={`translate(${292 + (i * 31) % 180} ${505 + (i * 17) % 75}) rotate(${(i % 5) * 12})`}>
+              <rect width={8 + (i % 4) * 2} height={5 + (i % 3)} rx={1}
+                fill={i % 2 === 0 ? 'rgba(70,45,20,0.9)' : 'rgba(80,90,100,0.75)'}
+                stroke="rgba(255,210,140,0.35)" strokeWidth={0.35} />
+              <circle cx={2} cy={2} r={0.6} fill="rgba(255,210,140,0.75)" />
+            </g>
+          ))}
+        </g>
+      </motion.g>
+
+      <motion.g opacity={activeOpacity('tempest')}>
+        <rect x={626} y={242} width={48} height={150} rx={24} fill="rgba(140,40,80,0.18)" stroke="rgba(255,240,210,0.12)" strokeWidth={0.8} />
+        <line x1={650} y1={252} x2={650} y2={382} stroke="rgba(255,240,210,0.10)" strokeDasharray="3 5" />
+        {Array.from({ length: 13 }, (_, i) => (
+          <g key={`paper-${i}`} transform={`translate(${590 + (i * 19) % 118} ${260 + (i * 29) % 120}) rotate(${(i % 7) * 9 - 22})`}>
+            <rect width={8} height={6} rx={0.6} fill="rgba(255,245,210,0.16)" stroke="rgba(255,245,210,0.22)" strokeWidth={0.3} />
+            <line x1={1.5} y1={2} x2={6.5} y2={2} stroke="rgba(255,245,210,0.22)" strokeWidth={0.25} />
+          </g>
+        ))}
+        <motion.circle cx={650} cy={318} r={34} fill="rgba(255,236,170,0.09)"
+          animate={{ r: [28, 42, 28], opacity: [0.35, 0.75, 0.35] }}
+          transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </motion.g>
+
+      <motion.g opacity={activeOpacity('red')}>
+        <g clipPath="url(#red-floor-clip)">
+          {Array.from({ length: 8 }, (_, i) => (
+            <line key={`red-panel-${i}`} x1={42 + i * 19} y1={230} x2={42 + i * 19} y2={420}
+              stroke="rgba(0,0,0,0.38)" strokeWidth={0.7} />
+          ))}
+          {Array.from({ length: 7 }, (_, i) => (
+            <line key={`red-panel-h-${i}`} x1={35} y1={245 + i * 24} x2={185} y2={245 + i * 24}
+              stroke="rgba(255,255,255,0.055)" strokeWidth={0.7} />
+          ))}
+          {Array.from({ length: 16 }, (_, i) => (
+            <path key={`scratch-${i}`}
+              d={`M ${48 + (i * 17) % 125} ${252 + (i * 31) % 140} l ${8 + (i % 4) * 3} ${-2 + (i % 5)}`}
+              stroke="rgba(255,255,255,0.10)" strokeWidth={0.45} strokeLinecap="round" />
+          ))}
+        </g>
+        <motion.circle cx={164} cy={248} r={18} fill="rgba(239,68,68,0.12)"
+          animate={{ r: [10, 28, 10], opacity: [0.2, 0.85, 0.2] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </motion.g>
+    </g>
+  )
+}
+
 function statusToOpacity(status: AgentStatus): number {
   switch (status) {
     case 'sleeping': return 0.4
@@ -1678,6 +1829,318 @@ function statusToOpacity(status: AgentStatus): number {
     case 'done':     return 0.95
   }
 }
+
+// ─────────────────────────────────────────────────────────────
+// Back Wall — upright plane rising from the room's north floor edge.
+// Drawn in screen-space (outside the iso floor transform) so it looks
+// like a real vertical wall behind the tilted floor.
+// ─────────────────────────────────────────────────────────────
+
+function BackWallRect({
+  x, y, w, color, wallFill, glowColor, id,
+}: {
+  x: number; y: number; w: number
+  color: string; wallFill: string; glowColor: string
+  id: AgentId
+}) {
+  const wallBottom = y  // screen Y of the floor's north edge
+  const wallTop = y - WALL_H
+
+  return (
+    <g>
+      {/* Wall body */}
+      <rect x={x} y={wallTop} width={w} height={WALL_H} fill={wallFill} />
+      {/* Top-to-bottom depth gradient: darker ceiling, lighter near floor */}
+      <rect x={x} y={wallTop} width={w} height={WALL_H} fill="url(#wall-depth-grad)" />
+      {/* Top trim */}
+      <line x1={x} y1={wallTop} x2={x + w} y2={wallTop}
+        stroke={color} strokeWidth={1} strokeOpacity={0.55} />
+      {/* Bottom neon strip at floor level */}
+      <rect x={x} y={wallBottom - 3} width={w} height={3} fill={color} opacity={0.9} />
+      <rect x={x} y={wallBottom - 7} width={w} height={7}
+        fill={glowColor} style={{ filter: 'blur(4px)' }} />
+      {/* Wall decals */}
+      <WallDecals id={id} x={x} y={wallTop} w={w} h={WALL_H} color={color} />
+    </g>
+  )
+}
+
+function WallDecals({
+  id, x, y, w, h, color,
+}: {
+  id: AgentId; x: number; y: number; w: number; h: number; color: string
+}) {
+  if (id === 'navi') {
+    // Server room: vertical rack silhouettes + status LEDs
+    const rackXs = [x + 20, x + 68, x + 116, x + 164, x + 210]
+    return (
+      <g opacity={0.85}>
+        {rackXs.map((rx, i) => (
+          <g key={i}>
+            <rect x={rx} y={y + 6} width={22} height={h - 10} rx={1}
+              fill="rgba(30,18,60,0.9)" stroke={color} strokeWidth={0.5} strokeOpacity={0.6} />
+            {/* Drive bay lines */}
+            {[0, 1, 2, 3].map(row => (
+              <line key={row} x1={rx + 2} y1={y + 12 + row * 8} x2={rx + 20} y2={y + 12 + row * 8}
+                stroke={color} strokeWidth={0.35} strokeOpacity={0.45} />
+            ))}
+            {/* LED indicators */}
+            <motion.circle cx={rx + 4} cy={y + h - 8} r={1.2} fill="#16FF80"
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 1.1 + i * 0.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
+            />
+            <motion.circle cx={rx + 8} cy={y + h - 8} r={1.2} fill={color}
+              animate={{ opacity: [0.4, 1, 0.4] }}
+              transition={{ duration: 1.4 + i * 0.2, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 + 0.3 }}
+            />
+          </g>
+        ))}
+        {/* Top neon strip accent */}
+        <rect x={x} y={y + 3} width={w} height={1.5} fill={color} opacity={0.4} />
+      </g>
+    )
+  }
+
+  if (id === 'skye') {
+    // Workshop: CRT monitor silhouettes + amber glow
+    const monXs = [x + 18, x + w - 18 - 30]
+    return (
+      <g opacity={0.85}>
+        {monXs.map((mx, i) => (
+          <g key={i}>
+            <rect x={mx} y={y + 8} width={30} height={24} rx={2}
+              fill="rgba(60,35,10,0.95)" stroke={color} strokeWidth={0.55} strokeOpacity={0.7} />
+            <rect x={mx + 3} y={y + 11} width={24} height={14} rx={1}
+              fill="rgba(245,158,11,0.22)" />
+            {/* Scanlines */}
+            {[0, 1, 2].map(l => (
+              <motion.line key={l}
+                x1={mx + 4} y1={y + 14 + l * 3} x2={mx + 25} y2={y + 14 + l * 3}
+                stroke={color} strokeWidth={0.4}
+                animate={{ opacity: [0.2, 0.85, 0.2] }}
+                transition={{ duration: 1.2 + l * 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 + l * 0.15 }}
+              />
+            ))}
+            {/* Power LED */}
+            <motion.circle cx={mx + 26} cy={y + 30} r={1.1} fill={color}
+              animate={{ opacity: [0.4, 1, 0.4] }}
+              transition={{ duration: 1.0, repeat: Infinity, ease: 'easeInOut', delay: i * 0.5 }}
+            />
+          </g>
+        ))}
+        {/* Workshop sign */}
+        <text x={x + w / 2} y={y + h - 12} textAnchor="middle"
+          fill={color} fillOpacity={0.55} style={{ fontSize: '6px', fontFamily: 'monospace', letterSpacing: '0.15em' }}>
+          WORKSHOP
+        </text>
+      </g>
+    )
+  }
+
+  if (id === 'red') {
+    // Security hub: monitor wall + alert beacon
+    return (
+      <g opacity={0.85}>
+        {/* Stacked monitors */}
+        {[0, 1, 2].map(row => (
+          <g key={row}>
+            {[0, 1, 2].map(col => (
+              <g key={col}>
+                <rect x={x + 14 + col * 38} y={y + 8 + row * 14} width={28} height={10} rx={1}
+                  fill="rgba(32,10,12,0.95)" stroke={color} strokeWidth={0.5} strokeOpacity={0.7} />
+                <motion.rect x={x + 16 + col * 38} y={y + 10 + row * 14} width={24} height={6} rx={0.5}
+                  fill="rgba(239,68,68,0.25)"
+                  animate={{ opacity: [0.2, 0.7, 0.2] }}
+                  transition={{ duration: 1.5 + (row + col) * 0.2, repeat: Infinity, ease: 'easeInOut', delay: (row * 3 + col) * 0.1 }}
+                />
+              </g>
+            ))}
+          </g>
+        ))}
+        {/* Alert beacon */}
+        <motion.circle cx={x + w - 16} cy={y + 12} r={7}
+          fill="rgba(239,68,68,0.18)" stroke={color} strokeWidth={0.8}
+          animate={{ opacity: [0.4, 1, 0.4], r: [6, 9, 6] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <circle cx={x + w - 16} cy={y + 12} r={3} fill={color} opacity={0.9} />
+      </g>
+    )
+  }
+
+  if (id === 'tempest') {
+    // Library: bookshelf columns + archway hint
+    const shelfCols = [x + 8, x + 54, x + 100, x + 146]
+    return (
+      <g opacity={0.85}>
+        {shelfCols.map((sx, ci) => (
+          <g key={ci}>
+            {/* Shelf column */}
+            <rect x={sx} y={y + 4} width={18} height={h - 6} rx={1}
+              fill="rgba(20,20,28,0.85)" stroke={color} strokeWidth={0.4} strokeOpacity={0.45} />
+            {/* Book slivers */}
+            {Array.from({ length: 5 }, (_, bi) => (
+              <rect key={bi}
+                x={sx + 2} y={y + 7 + bi * 9} width={14} height={7} rx={0.5}
+                fill={[
+                  'rgba(229,231,235,0.6)',
+                  'rgba(167,139,250,0.55)',
+                  'rgba(135,206,235,0.55)',
+                  'rgba(245,158,11,0.55)',
+                  'rgba(239,68,68,0.5)',
+                ][bi % 5]}
+              />
+            ))}
+          </g>
+        ))}
+        {/* Archway center */}
+        <path
+          d={`M ${x + w / 2 - 22} ${y + h} Q ${x + w / 2} ${y + 2} ${x + w / 2 + 22} ${y + h}`}
+          fill="none" stroke={color} strokeWidth={0.6} strokeOpacity={0.4}
+        />
+      </g>
+    )
+  }
+
+  if (id === 'ciel') {
+    // Command center: light bars + holo-screen hints
+    const barCount = 5
+    return (
+      <g opacity={0.8}>
+        {Array.from({ length: barCount }, (_, i) => {
+          const bx = x + 20 + i * (w - 40) / (barCount - 1)
+          return (
+            <motion.line key={i}
+              x1={bx} y1={y + 4} x2={bx} y2={y + h - 4}
+              stroke={color} strokeWidth={1.2} strokeOpacity={0.55}
+              animate={{ opacity: [0.3, 0.85, 0.3] }}
+              transition={{ duration: 2.2 + i * 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 }}
+            />
+          )
+        })}
+        {/* Mini holo-screen rectangles */}
+        {[x + 30, x + 80, x + 130].map((hx, i) => (
+          <g key={i}>
+            <rect x={hx} y={y + 12} width={28} height={18} rx={1.5}
+              fill="rgba(135,206,235,0.12)" stroke={color} strokeWidth={0.5} strokeOpacity={0.7} />
+            <motion.line x1={hx + 3} y1={y + 18} x2={hx + 25} y2={y + 18}
+              stroke={color} strokeWidth={0.4}
+              animate={{ opacity: [0.2, 0.8, 0.2] }}
+              transition={{ duration: 1.6 + i * 0.3, repeat: Infinity, ease: 'easeInOut', delay: i * 0.35 }}
+            />
+            <motion.line x1={hx + 3} y1={y + 22} x2={hx + 18} y2={y + 22}
+              stroke={color} strokeWidth={0.35}
+              animate={{ opacity: [0.15, 0.65, 0.15] }}
+              transition={{ duration: 1.9 + i * 0.25, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 + 0.2 }}
+            />
+          </g>
+        ))}
+      </g>
+    )
+  }
+
+  return null
+}
+
+function BackWall({ id, r, opacity }: { id: AgentId; r: RoomDef_Any; opacity: number }) {
+  if (r.shape === 'circle') {
+    // Ciel's back arc wall — upper half of projected ellipse
+    const cx = r.cx
+    const projCy = r.cy * FLOOR_Y_SCALE + ISO_ORIGIN_Y  // projected circle center Y
+    // Projected ellipse: rx stays, ry compressed
+    const rx = r.r
+    const ry = r.r * FLOOR_Y_SCALE
+
+    // Upper arc: from (cx-rx, projCy) counterclockwise through top to (cx+rx, projCy)
+    // Wall band: the same arc shape, shifted up by WALL_H
+    const leftX = cx - rx
+    const rightX = cx + rx
+
+    const arcBottom = `M ${leftX},${projCy} A ${rx},${ry} 0 0 1 ${rightX},${projCy}`
+    const arcTop = `L ${rightX},${projCy - WALL_H} A ${rx},${ry} 0 0 0 ${leftX},${projCy - WALL_H} Z`
+    const fullPath = arcBottom + ' ' + arcTop
+
+    return (
+      <motion.g animate={{ opacity }} transition={{ duration: 0.6 }}>
+        {/* Arc wall body */}
+        <path d={fullPath} fill={r.wallFill} />
+        <path d={fullPath} fill="url(#wall-depth-grad-ciel)" />
+        {/* Top arc trim */}
+        <path
+          d={`M ${leftX},${projCy - WALL_H} A ${rx},${ry} 0 0 1 ${rightX},${projCy - WALL_H}`}
+          fill="none" stroke={r.wallHighlight} strokeWidth={0.8} strokeOpacity={0.6}
+        />
+        {/* Bottom neon strip */}
+        <path
+          d={`M ${leftX},${projCy} A ${rx},${ry} 0 0 1 ${rightX},${projCy}`}
+          fill="none" stroke={r.wallColor} strokeWidth={3} strokeOpacity={0.85}
+        />
+        <path
+          d={`M ${leftX},${projCy} A ${rx},${ry} 0 0 1 ${rightX},${projCy}`}
+          fill="none" stroke={r.glowColor} strokeWidth={7} strokeOpacity={0.4}
+          style={{ filter: 'blur(3px)' }}
+        />
+        {/* Decals on arc wall */}
+        <WallDecals
+          id="ciel"
+          x={cx - 80} y={projCy - WALL_H}
+          w={160} h={WALL_H}
+          color={r.wallColor}
+        />
+      </motion.g>
+    )
+  }
+
+  // Rect room — north wall at logical y = r.y
+  const { sy: screenWallBottom } = toIso(r.x, r.y)
+
+  // Check if a corridor straddles this room's north wall (exit from top)
+  const northCorridor = CORRIDORS.find(c =>
+    c.fromAgent === id &&
+    c.y < r.y &&               // corridor starts above room top
+    c.y + c.h > r.y            // corridor bottom is inside room
+  )
+
+  const color = r.wallColor
+  const wallFill = r.wallFill
+  const glowColor = r.glowColor
+
+  return (
+    <motion.g animate={{ opacity }} transition={{ duration: 0.6 }}>
+      {/* Floor-wall junction shadow */}
+      <rect
+        x={r.x} y={screenWallBottom - 5} width={r.w} height={10}
+        fill="rgba(0,0,0,0.45)"
+        style={{ filter: 'blur(5px)' }}
+      />
+
+      {northCorridor ? (
+        // Two wall segments with a gap for the corridor
+        <>
+          {/* Left segment */}
+          <BackWallRect
+            x={r.x} y={screenWallBottom}
+            w={northCorridor.x - r.x}
+            color={color} wallFill={wallFill} glowColor={glowColor} id={id}
+          />
+          {/* Right segment */}
+          <BackWallRect
+            x={northCorridor.x + northCorridor.w} y={screenWallBottom}
+            w={(r.x + r.w) - (northCorridor.x + northCorridor.w)}
+            color={color} wallFill={wallFill} glowColor={glowColor} id={id}
+          />
+        </>
+      ) : (
+        <BackWallRect
+          x={r.x} y={screenWallBottom}
+          w={r.w}
+          color={color} wallFill={wallFill} glowColor={glowColor} id={id}
+        />
+      )}
+    </motion.g>
+  )
+}
+
 
 export function BaseLayout({ agentStatus }: BaseLayoutProps) {
   const roomEntries = Object.entries(ROOMS) as [AgentId, RoomDef_Any][]
@@ -1791,6 +2254,23 @@ export function BaseLayout({ agentStatus }: BaseLayoutProps) {
           <stop offset="100%" stopColor="rgba(239,68,68,0)" />
         </radialGradient>
 
+        <filter id="room-soft-shadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="14" />
+        </filter>
+
+        <radialGradient id="ciel-glass-sheen" cx="34%" cy="22%" r="82%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+          <stop offset="28%" stopColor="rgba(135,206,235,0.12)" />
+          <stop offset="64%" stopColor="rgba(135,206,235,0.03)" />
+          <stop offset="100%" stopColor="rgba(135,206,235,0)" />
+        </radialGradient>
+
+        <radialGradient id="skye-warm-vignette" cx="70%" cy="38%" r="80%">
+          <stop offset="0%" stopColor="rgba(255,190,80,0.34)" />
+          <stop offset="46%" stopColor="rgba(245,158,11,0.12)" />
+          <stop offset="100%" stopColor="rgba(80,40,10,0)" />
+        </radialGradient>
+
         {/* ── Edge gradients per room (rect rooms) — fade at ends so corners dissolve ── */}
         {roomEntries.map(([id, r]) => {
           if (r.shape === 'circle') return null
@@ -1830,21 +2310,21 @@ export function BaseLayout({ agentStatus }: BaseLayoutProps) {
           )
         })}
 
-        {/* ── Tunnel gradients per corridor (agent color → ciel color) ── */}
+        {/* ── Tunnel gradients per corridor — use projected (screen) coords ── */}
         {CORRIDORS.map(c => {
-          const a = c.fromAgentSide
-          const b = c.toCielSide
+          const a = toIso(c.fromAgentSide.x, c.fromAgentSide.y)
+          const b = toIso(c.toCielSide.x, c.toCielSide.y)
           return (
             <g key={`tg-${c.fromAgent}`}>
               <linearGradient id={`tunnel-grad-${c.fromAgent}`}
-                x1={a.x} y1={a.y} x2={b.x} y2={b.y} gradientUnits="userSpaceOnUse">
+                x1={a.sx} y1={a.sy} x2={b.sx} y2={b.sy} gradientUnits="userSpaceOnUse">
                 <stop offset="0%"   stopColor={c.color} stopOpacity="0.05" />
                 <stop offset="15%"  stopColor={c.color} stopOpacity="0.75" />
                 <stop offset="85%"  stopColor="#87CEEB" stopOpacity="0.75" />
                 <stop offset="100%" stopColor="#87CEEB" stopOpacity="0.05" />
               </linearGradient>
               <linearGradient id={`tunnel-core-${c.fromAgent}`}
-                x1={a.x} y1={a.y} x2={b.x} y2={b.y} gradientUnits="userSpaceOnUse">
+                x1={a.sx} y1={a.sy} x2={b.sx} y2={b.sy} gradientUnits="userSpaceOnUse">
                 <stop offset="0%"   stopColor={c.color} stopOpacity="0" />
                 <stop offset="20%"  stopColor={c.color} stopOpacity="0.85" />
                 <stop offset="80%"  stopColor="#A8E2FF" stopOpacity="0.85" />
@@ -1857,6 +2337,18 @@ export function BaseLayout({ agentStatus }: BaseLayoutProps) {
             </g>
           )
         })}
+
+        {/* ── Wall depth gradients ── */}
+        <linearGradient id="wall-depth-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%"  stopColor="rgba(0,0,0,0.6)" />
+          <stop offset="50%" stopColor="rgba(0,0,0,0.28)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.04)" />
+        </linearGradient>
+        <linearGradient id="wall-depth-grad-ciel" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%"  stopColor="rgba(0,0,0,0.55)" />
+          <stop offset="50%" stopColor="rgba(0,0,0,0.22)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.02)" />
+        </linearGradient>
 
         {/* ── Floor clip paths ── */}
         <clipPath id="ciel-circle-clip">
@@ -1876,41 +2368,52 @@ export function BaseLayout({ agentStatus }: BaseLayoutProps) {
         </clipPath>
       </defs>
 
-      {/* ── Layer 1: Furniture per room (rooms dissolved into space; pockets create soft dimness) ── */}
-      <motion.g animate={{ opacity: agentStatus.ciel === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
-        <CielFurniture />
-      </motion.g>
-      <motion.g animate={{ opacity: agentStatus.navi === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
-        <NaviFurniture />
-      </motion.g>
-      <motion.g animate={{ opacity: agentStatus.skye === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
-        <SkyeFurniture />
-      </motion.g>
-      <motion.g animate={{ opacity: agentStatus.red === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
-        <RedFurniture />
-      </motion.g>
-      <motion.g animate={{ opacity: agentStatus.tempest === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
-        <TempestFurniture />
-      </motion.g>
-
-      {/* ── Layer 2: Organic tunnel corridors (under inner glow so doorway auras fade into rooms) ── */}
-      {CORRIDORS.map((c, i) => <OrganicCorridor key={`tun-${i}`} c={c} idx={i} />)}
-
-      {/* ── Layer 3: Room inner edge glow (subtle RGB lines fading at corners) ── */}
+      {/* ── Layer 0: Back walls — screen space, behind projected floor ── */}
       {roomEntries.map(([id, r]) => {
-        const status = agentStatus[id]
-        const op = statusToOpacity(status)
-        return <RoomEdgeGlow key={`edge-${id}`} id={id} r={r} opacity={op} />
+        const op = statusToOpacity(agentStatus[id as AgentId])
+        return <BackWall key={`bw-${id}`} id={id as AgentId} r={r} opacity={op} />
       })}
 
-      {/* ── Layer 4: Room labels ── */}
+      {/* ── Layer 1 + 1.5: Floor furniture + realism pass (iso Y-compressed) ── */}
+      <g transform={FLOOR_TRANSFORM}>
+        <motion.g animate={{ opacity: agentStatus.ciel === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
+          <CielFurniture />
+        </motion.g>
+        <motion.g animate={{ opacity: agentStatus.navi === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
+          <NaviFurniture />
+        </motion.g>
+        <motion.g animate={{ opacity: agentStatus.skye === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
+          <SkyeFurniture />
+        </motion.g>
+        <motion.g animate={{ opacity: agentStatus.red === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
+          <RedFurniture />
+        </motion.g>
+        <motion.g animate={{ opacity: agentStatus.tempest === 'sleeping' ? 0.3 : 1 }} transition={{ duration: 0.6 }}>
+          <TempestFurniture />
+        </motion.g>
+
+        {/* Realism pass — grime, shadows, rivets, props, light spill */}
+        <RealismPass agentStatus={agentStatus} />
+
+        {/* Inner edge glow on projected floor outline */}
+        {roomEntries.map(([id, r]) => {
+          const op = statusToOpacity(agentStatus[id as AgentId])
+          return <RoomEdgeGlow key={`edge-${id}`} id={id} r={r} opacity={op} />
+        })}
+      </g>
+
+      {/* ── Layer 2: Organic tunnel corridors (endpoints already projected in OrganicCorridor) ── */}
+      {CORRIDORS.map((c, i) => <OrganicCorridor key={`tun-${i}`} c={c} idx={i} />)}
+
+      {/* ── Layer 4: Room labels (projected positions) ── */}
       {roomEntries.map(([id, r]) => {
-        const lab = LABEL_POS[id]
-        const status = agentStatus[id]
+        const lab = LABEL_POS[id as AgentId]
+        const { sx, sy } = toIso(lab.x, lab.y)
+        const status = agentStatus[id as AgentId]
         const op = status === 'sleeping' ? 0.35 : 0.9
         return (
           <motion.text key={`lab-${id}`}
-            x={lab.x} y={lab.y} textAnchor={lab.anchor}
+            x={sx} y={sy} textAnchor={lab.anchor}
             fill={r.wallColor}
             style={{
               fontSize: '10px',

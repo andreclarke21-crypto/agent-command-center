@@ -14,6 +14,7 @@ import {
   type Direction,
 } from '@/lib/sprites'
 import { HOME_POS, DOORWAY_POS, WANDER_BOUNDS } from '@/lib/rooms'
+import { toIso, FLOOR_Y_SCALE } from '@/lib/iso'
 
 interface SpriteCharacterProps {
   agent: AgentConfig
@@ -143,17 +144,20 @@ export function SpriteCharacter({ agent, status, isCiel = false }: SpriteCharact
 
   const frameUrl = getFrameUrl(id, direction, frameIndex)
 
-  // Position target as offset from home (motion uses transform x/y)
+  // Project home pos to screen space for absolute positioning
+  const { sx: homeScreenX, sy: homeScreenY } = toIso(home.x, home.y)
+
+  // Motion deltas in screen space (Y compressed by FLOOR_Y_SCALE, X unchanged)
   const target: { x: number; y: number } = (() => {
     if (isSleeping) return { x: 0, y: 0 }
     if (isThinking) return {
       x: DOORWAY_POS[id].x - home.x,
-      y: DOORWAY_POS[id].y - home.y,
+      y: (DOORWAY_POS[id].y - home.y) * FLOOR_Y_SCALE,
     }
     if (isDone) return { x: 0, y: 0 }
     if (isIdle) return {
       x: wanderTarget.x - home.x,
-      y: wanderTarget.y - home.y,
+      y: (wanderTarget.y - home.y) * FLOOR_Y_SCALE,
     }
     return { x: 0, y: 0 }
   })()
@@ -168,11 +172,11 @@ export function SpriteCharacter({ agent, status, isCiel = false }: SpriteCharact
     <motion.div
       className="absolute select-none"
       style={{
-        left: home.x - displaySize / 2,
-        top: home.y - displaySize / 2,
+        left: homeScreenX - displaySize / 2,
+        top: homeScreenY - displaySize / 2,
         width: displaySize,
         height: displaySize,
-        zIndex: 10,
+        zIndex: 10 + Math.floor(homeScreenY),
       }}
       animate={{
         x: target.x,

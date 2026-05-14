@@ -8,7 +8,10 @@
       "Bash(python3 -c ' *)",
       "Bash(echo \"EXIT: $?\")",
       "Bash(npx next *)",
-      "Bash(echo \"exit:$?\")"
+      "Bash(echo \"exit:$?\")",
+      "Read(//d/cybersecurity-portfolio/.claude/**)",
+      "Read(//c/Users/andre/.claude/skills/**)",
+      "Bash(dir D:cybersecurity-portfolioagent-command-center *)"
     ]
   }
 }
